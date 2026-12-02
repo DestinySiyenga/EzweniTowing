@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ezweni SOS Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm dispatch board, fast to read at a glance
+   IDEA: the dispatcher's job board: each SOS is a ticket that moves New → On the way → Done
+   PICTURE: the selected ping's live map and the customer's number, large
+   COLOUR and TYPE: same as the website: logo indigo, black, safety yellow; SOS red for new pings only; Barlow Condensed + Barlow
+   LAYOUT: header, counts, filter, list on the left and detail with map on the right; stacks on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f3f7,#0f0f14);--card:light-dark(#fff,#191922);--ink:light-dark(#14141a,#f1f1f4);--muted:light-dark(#5a5a68,#a9a9b6);
+--line:light-dark(#e1e1e8,#2a2a36);--brand:light-dark(#3a2bd8,#8a7eff);--deep:#1b1560;--gold:#f6b800;--sos:#d7231b;--ok:#13804a;--way:#b86e00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;border:2px solid transparent;font-weight:600;text-decoration:none;cursor:pointer;color:inherit;background:none}
+.btn:focus-visible,input:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.b-sos{background:var(--sos);color:#fff}.b-brand{background:var(--brand);color:#fff}.b-ok{background:var(--ok);color:#fff}.b-wa{background:#1f9d55;color:#fff}
+.b-line{border-color:var(--line);background:var(--card)}
+.b-line:hover{border-color:var(--brand)}
+.stripe{height:8px;background:repeating-linear-gradient(135deg,var(--gold) 0 14px,#111 14px 28px)}
+header{background:var(--deep);color:#fff;padding:10px max(4vw,14px)}
+header .row{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header img{height:42px;background:#fff;border-radius:6px;padding:2px 5px}
+header h1{font-size:28px;font-weight:800;margin-right:auto}
+.live{display:flex;align-items:center;gap:8px;font-size:15px;color:#d8d6f0}
+.dot{width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulse 2s infinite}
+.dot.off{background:#9ca3af;animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+header .btn{border-color:rgba(255,255,255,.35);color:#fff;min-height:40px}
+main{max-width:1400px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.demo{background:var(--gold);color:#111;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat span{color:var(--muted);font-size:15px}
+.stat b{display:block;font:800 40px "Barlow Condensed",sans-serif;line-height:1.1}
+.stat.new b{color:var(--sos)}.stat.way b{color:var(--way)}.stat.done b{color:var(--ok)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{margin-left:auto;min-height:40px;border:2px solid var(--line);border-radius:20px;padding:0 14px;background:var(--card);color:var(--ink);font-size:16px;width:min(100%,260px)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.list{display:grid;gap:10px}
+.ping{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;color:var(--ink);width:100%}
+.ping:hover{border-color:var(--brand)}
+.ping[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.ping.fresh{animation:flash 1.2s ease 3}
+@keyframes flash{50%{background:color-mix(in srgb,var(--sos) 18%,var(--card))}}
+.ping .who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ping .where{grid-column:2/4;color:var(--muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ping time{color:var(--muted);font-size:14px;white-space:nowrap}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:12px;white-space:nowrap;color:#fff}
+.s-New{background:var(--sos)}.s-On{background:var(--way)}.s-Done{background:var(--ok)}.s-Cancelled{background:#6b7280}
+.detail{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:sticky;top:12px}
+.map{position:relative;height:clamp(240px,38vh,380px);background:repeating-linear-gradient(45deg,var(--bg) 0 12px,var(--card) 12px 24px)}
+.map iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.map .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px}
+.dbody{padding:16px 18px 20px;display:grid;gap:14px}
+.dhead{display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap}
+.dhead h2{font-size:34px}
+.kv{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 12px;font-size:16px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.kv a{color:var(--brand);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:10px;padding:30px;text-align:center;color:var(--muted)}
+.msg{font-size:15px;color:var(--muted)}
+.msg.err{color:var(--sos)}
+/* login */
+.login{max-width:420px;margin:8vh auto;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.login .in{padding:24px;display:grid;gap:12px}
+.login img{height:70px;justify-self:center}
+.login h2{font-size:32px;text-align:center}
+.login input{min-height:48px;border:2px solid var(--line);border-radius:6px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+label{font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}.detail{position:static;order:-1}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat b{font-size:32px}.search{margin-left:0;width:100%}header h1{font-size:24px}.kv{grid-template-columns:minmax(0,1fr)}.kv dt{margin-top:6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="row">
+  <img src="img/logo.jpg" alt="Ezweni logo">
+  <h1>SOS dashboard</h1>
+  <span class="live" id="live" hidden><span class="dot" id="dot"></span><span id="liveTxt">Live</span></span>
+  <button class="btn" id="notifyBtn" type="button" hidden>Turn on pop-up alerts</button>
+  <button class="btn" id="refreshBtn" type="button" hidden>Refresh</button>
+  <button class="btn" id="logoutBtn" type="button" hidden>Sign out</button>
+ </div>
+</header>
+<div class="stripe" aria-hidden="true"></div>
+
+<section class="login" id="login">
+ <div class="in">
+  <img src="img/logo.jpg" alt="Ezweni TCD Mbombela Towing">
+  <h2>Dispatcher sign in</h2>
+  <form id="loginForm" style="display:grid;gap:10px">
+   <label for="pin">Admin PIN</label>
+   <input type="password" id="pin" autocomplete="current-password" required>
+   <button class="btn b-brand" type="submit">Open dashboard</button>
+  </form>
+  <p class="msg" id="loginMsg"></p>
+  <button class="btn b-line" id="demoBtn" type="button" hidden>View with sample pings</button>
+ </div>
+</section>
+
+<main id="app" hidden>
+ <p class="demo" id="demoNote" hidden>Demo mode: these are sample pings, not real customers. Add your Google Sheet link (ALERT_URL) to see live SOS alerts.</p>
+ <div class="stats" id="stats"></div>
+ <div class="tools">
+  <div class="tabs" id="tabs" role="group" aria-label="Filter by status"></div>
+  <input class="search" id="search" type="search" placeholder="Search phone, place or ref" aria-label="Search pings">
+ </div>
+ <p class="msg" id="appMsg"></p>
+ <div class="board">
+  <div class="list" id="list"></div>
+  <section class="detail" id="detail" aria-live="polite"></section>
+ </div>
+</main>
+
+<script>
+{
+ /* ===== SETTINGS ===== */
+ const CONFIG = {
+  // Your Google Apps Script web app URL (same one as the website). Empty = demo mode.
+  alertUrl: '',
+  // Optional: link to the Google Sheet, shown as a button.
+  sheetUrl: '',
+  refreshSeconds: 15
+ };
+ /* ==================== */
+
+ const $ = id => document.getElementById(id);
+ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const STATUS = ['New', 'On the way', 'Done', 'Cancelled'];
+ const badge = st => `<span class="badge s-${esc(String(st).split(' ')[0])}">${esc(st)}</span>`;
+ const tz = 'Africa/Johannesburg';
+ const fmtTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-ZA', {timeZone: tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); };
+ const ago = iso => {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (isNaN(m)) return '';
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60); if (h < 24) return h + ' h ago';
+  return fmtTime(iso);
+ };
+ const intlPhone = p => { const d = String(p).replace(/\D/g, ''); return d.startsWith('0') ? '27' + d.slice(1) : d; };
+
+ let pin = '', demo = false, pings = [], seen = new Set(), selected = null, filter = 'Open', query = '', timer = null, firstLoad = true;
+
+ // ---------- sample data for demo mode ----------
+ const minsAgo = m => new Date(Date.now() - m * 60000).toISOString();
+ const sample = () => [
+  {id: 'SOS-7F2A1C', received: minsAgo(3), status: 'New', phone: '071 234 5678', lat: -25.4753, lng: 30.9694, accuracy: 12, typed: '', map: 'https://maps.google.com/?q=-25.475300,30.969400'},
+  {id: 'SOS-41BD09', received: minsAgo(26), status: 'On the way', phone: '082 555 0192', lat: -25.3304, lng: 31.0143, accuracy: 25, typed: '', map: 'https://maps.google.com/?q=-25.330400,31.014300'},
+  {id: 'SOS-C08E55', received: minsAgo(58), status: 'New', phone: '076 880 4410', lat: '', lng: '', accuracy: '', typed: 'N4 near Crossing Mall, white Polo, flat battery', map: ''},
+  {id: 'SOS-9A3311', received: minsAgo(190), status: 'Done', phone: '063 410 7781', lat: -25.4372, lng: 31.0852, accuracy: 40, typed: '', map: 'https://maps.google.com/?q=-25.437200,31.085200'},
+  {id: 'SOS-2D7E80', received: minsAgo(1440), status: 'Cancelled', phone: '072 019 3345', lat: -25.9946, lng: 30.1129, accuracy: 30, typed: '', map: 'https://maps.google.com/?q=-25.994600,30.112900'}
+ ];
+
+ // ---------- server ----------
+ const load = async () => {
+  if (demo) { render(); return; }
+  try {
+   const r = await fetch(CONFIG.alertUrl + '?action=list&key=' + encodeURIComponent(pin), {cache: 'no-store'});
+   const out = await r.json();
+   if (!out.ok) throw new Error(out.error || 'Could not load');
+   const fresh = out.pings.filter(p => !seen.has(p.id));
+   out.pings.forEach(p => seen.add(p.id));
+   pings = out.pings;
+   if (!firstLoad && fresh.length) announce(fresh);
+   firstLoad = false;
+   setLive(true, 'Live · updated ' + new Date().toLocaleTimeString('en-ZA', {timeZone: tz, hour: '2-digit', minute: '2-digit'}));
+   $('appMsg').textContent = ''; $('appMsg').className = 'msg';
+   render(fresh.map(p => p.id));
+  } catch (e) {
+   if (String(e.message).includes('PIN')) { logout('Wrong PIN. Try again.'); return; }
+   setLive(false, 'Offline, retrying');
+   $('appMsg').textContent = "Couldn't reach the Google Sheet. Check your internet; we'll keep trying.";
+   $('appMsg').className = 'msg err';
+  }
+ };
+ const setStatus = async (id, status) => {
+  const p = pings.find(x => x.id === id); if (!p) return;
+  const before = p.status; p.status = status; render();
+  if (demo) return;
+  try {
+   const r = await fetch(CONFIG.alertUrl, {method: 'POST', body: JSON.stringify({action: 'update', key: pin, id, status})});
+   const out = await r.json();
+   if (!out.ok) throw new Error(out.error);
+  } catch (e) {
+   p.status = before; render();
+   $('appMsg').textContent = "Couldn't save the status change. Try again."; $('appMsg').className = 'msg err';
+  }
+ };
+
+ // ---------- alerts for new pings ----------
+ let audioCtx = null;
+ const beep = () => {
+  try {
+   audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+   [0, .35, .7].forEach(t => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'square'; o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(.15, audioCtx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + t + .25);
+    o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + .26);
+   });
+  } catch (e) {}
+ };
+ const announce = fresh => {
+  beep();
+  try {
+   if ('Notification' in window && Notification.permission === 'granted') {
+    fresh.forEach(p => new Notification('New SOS ' + p.id, {body: (p.phone || 'No phone') + ' · ' + (p.typed || 'GPS location'), tag: p.id}));
+   }
+  } catch (e) {}
+ };
+ const updateTitle = () => {
+  const n = pings.filter(p => p.status === 'New').length;
+  document.title = (n ? '(' + n + ') New SOS · ' : '') + 'Ezweni SOS Dashboard';
+ };
+ const setLive = (on, txt) => { $('live').hidden = false; $('dot').classList.toggle('off', !on); $('liveTxt').textContent = txt; };
+
+ // ---------- rendering ----------
+ const isToday = iso => new Date(iso).toLocaleDateString('en-ZA', {timeZone: tz}) === new Date().toLocaleDateString('en-ZA', {timeZone: tz});
+ const TABS = [['Open', p => p.status === 'New' || p.status === 'On the way'], ['New', p => p.status === 'New'], ['On the way', p => p.status === 'On the way'], ['Done', p => p.status === 'Done'], ['All', () => true]];
+
+ const render = (freshIds = []) => {
+  updateTitle();
+  const c = s => pings.filter(p => p.status === s).length;
+  $('stats').innerHTML = [
+   ['new', 'New', c('New')], ['way', 'On the way', c('On the way')],
+   ['done', 'Done today', pings.filter(p => p.status === 'Done' && isToday(p.updated || p.received)).length],
+   ['', 'Total pings', pings.length]
+  ].map(([k, l, v]) => `<div class="stat ${k}"><span>${l}</span><b>${v}</b></div>`).join('');
+
+  $('tabs').innerHTML = TABS.map(([name, fn]) => `<button type="button" data-tab="${name}" aria-pressed="${filter === name}">${name} (${pings.filter(fn).length})</button>`).join('');
+
+  const q = query.toLowerCase();
+  const fn = TABS.find(t => t[0] === filter)[1];
+  const shown = pings.filter(fn).filter(p => !q || [p.id, p.phone, p.typed].join(' ').toLowerCase().includes(q));
+  if (!selected || !pings.some(p => p.id === selected)) selected = shown[0] ? shown[0].id : null;
+
+  $('list').innerHTML = shown.length ? shown.map(p => `
+   <button type="button" class="ping${freshIds.includes(p.id) ? ' fresh' : ''}" data-id="${esc(p.id)}" aria-current="${p.id === selected}">
+    ${badge(p.status)}
+    <span class="who">${esc(p.phone || 'No phone')}</span>
+    <time datetime="${esc(p.received)}">${esc(ago(p.received))}</time>
+    <span class="where">${esc(p.typed || (p.lat !== '' ? 'GPS pin · ±' + Math.round(p.accuracy || 0) + ' m' : ''))} · ${esc(p.id)}</span>
+   </button>`).join('') : `<div class="empty">${pings.length ? 'No pings match this filter.' : 'No SOS pings yet. New ones appear here automatically.'}</div>`;
+
+  renderDetail();
+ };
+
+ const renderDetail = () => {
+  const p = pings.find(x => x.id === selected);
+  if (!p) { $('detail').innerHTML = `<div class="dbody"><p class="msg">Select a ping to see the map and details.</p></div>`; return; }
+  const hasGps = p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null;
+  const q = hasGps ? Number(p.lat).toFixed(6) + ',' + Number(p.lng).toFixed(6) : p.typed;
+  const mapLink = p.map || 'https://maps.google.com/?q=' + encodeURIComponent(q);
+  const navLink = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q);
+  const tel = p.phone ? 'tel:' + String(p.phone).replace(/[^\d+]/g, '') : '';
+  const wa = p.phone ? 'https://wa.me/' + intlPhone(p.phone) + '?text=' + encodeURIComponent('Hi, this is Ezweni TCD Mbombela Towing. We received your SOS (' + p.id + ') and a driver is on the way.') : '';
+  const sheetBtn = CONFIG.sheetUrl ? `<a class="btn b-line" href="${esc(CONFIG.sheetUrl)}" target="_blank" rel="noopener">Open Google Sheet</a>` : '';
+  $('detail').innerHTML = `
+   <div class="map">
+    <div class="ph">Map loading… If it doesn't show, use "Open in Google Maps".</div>
+    <iframe title="Map of ${esc(p.id)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=15&output=embed"></iframe>
+   </div>
+   <div class="dbody">
+    <div class="dhead"><h2>${esc(p.id)}</h2>${badge(p.status)}</div>
+    <dl class="kv">
+     <dt>Received</dt><dd>${esc(fmtTime(p.received))} (${esc(ago(p.received))})</dd>
+     <dt>Customer</dt><dd>${p.phone ? `<a href="${esc(tel)}">${esc(p.phone)}</a>` : 'No phone given'}</dd>
+     <dt>Location</dt><dd>${hasGps ? esc(Number(p.lat).toFixed(5) + ', ' + Number(p.lng).toFixed(5)) + (p.accuracy !== '' ? ' (±' + esc(Math.round(p.accuracy)) + ' m)' : '') : 'No GPS pin'}</dd>
+     ${p.typed ? `<dt>They wrote</dt><dd>${esc(p.typed)}</dd>` : ''}
+    </dl>
+    <div class="acts">
+     <a class="btn b-brand" href="${esc(navLink)}" target="_blank" rel="noopener">Navigate</a>
+     <a class="btn b-line" href="${esc(mapLink)}" target="_blank" rel="noopener">Open in Google Maps</a>
+     ${tel ? `<a class="btn b-line" href="${esc(tel)}">Call customer</a>` : ''}
+     ${wa ? `<a class="btn b-wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp customer</a>` : ''}
+    </div>
+    <div class="acts">
+     ${p.status !== 'On the way' ? `<button class="btn b-sos" type="button" data-set="On the way">Dispatch driver</button>` : ''}
+     ${p.status !== 'Done' ? `<button class="btn b-ok" type="button" data-set="Done">Mark done</button>` : ''}
+     ${p.status !== 'New' ? `<button class="btn b-line" type="button" data-set="New">Back to new</button>` : ''}
+     ${p.status !== 'Cancelled' ? `<button class="btn b-line" type="button" data-set="Cancelled">Cancel</button>` : ''}
+     ${sheetBtn}
+    </div>
+   </div>`;
+ };
+
+ // ---------- events ----------
+ $('list').addEventListener('click', e => {
+  const b = e.target.closest('.ping'); if (!b) return;
+  selected = b.dataset.id; render();
+  if (window.innerWidth <= 900) $('detail').scrollIntoView({behavior: 'smooth', block: 'start'});
+ });
+ $('detail').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) setStatus(selected, b.dataset.set); });
+ $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { filter = b.dataset.tab; selected = null; render(); } });
+ $('search').addEventListener('input', e => { query = e.target.value.trim(); render(); });
+ $('refreshBtn').addEventListener('click', load);
+ $('notifyBtn').addEventListener('click', async () => {
+  try { const r = await Notification.requestPermission(); $('notifyBtn').hidden = r === 'granted'; } catch (e) {}
+ });
+ setInterval(() => { if (!$('app').hidden) { $('list').querySelectorAll('time').forEach(t => t.textContent = ago(t.getAttribute('datetime'))); } }, 30000);
+
+ const start = () => {
+  $('login').hidden = true; $('app').hidden = false;
+  $('refreshBtn').hidden = $('logoutBtn').hidden = false;
+  $('notifyBtn').hidden = demo || !('Notification' in window) || Notification.permission === 'granted';
+  $('demoNote').hidden = !demo;
+  if (demo) { pings = sample(); pings.forEach(p => seen.add(p.id)); setLive(true, 'Demo'); render(); return; }
+  beep(); // unlocks sound on this device after the sign-in tap
+  load();
+  clearInterval(timer); timer = setInterval(load, CONFIG.refreshSeconds * 1000);
+ };
+ const logout = msg => {
+  clearInterval(timer); pin = ''; demo = false; pings = []; seen = new Set(); firstLoad = true;
+  try { sessionStorage.removeItem('ezweni_pin'); } catch (e) {}
+  $('app').hidden = true; $('login').hidden = false; $('live').hidden = true;
+  $('refreshBtn').hidden = $('logoutBtn').hidden = $('notifyBtn').hidden = true;
+  $('loginMsg').textContent = msg || ''; $('loginMsg').className = msg ? 'msg err' : 'msg';
+ };
+ $('logoutBtn').addEventListener('click', () => logout());
+ $('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!CONFIG.alertUrl) { $('loginMsg').textContent = 'The Google Sheet link isn\'t set up yet, so only sample pings can be shown.'; $('loginMsg').className = 'msg err'; $('demoBtn').hidden = false; return; }
+  pin = $('pin').value.trim(); if (!pin) return;
+  try { sessionStorage.setItem('ezweni_pin', pin); } catch (e2) {}
+  start();
+ });
+ $('demoBtn').addEventListener('click', () => { demo = true; start(); });
+
+ if (!CONFIG.alertUrl) { $('demoBtn').hidden = false; $('loginMsg').textContent = 'Not connected to a Google Sheet yet.'; }
+ else { try { const saved = sessionStorage.getItem('ezweni_pin'); if (saved) { pin = saved; start(); } } catch (e) {} }
+}
+</script>
+</body>
+</html>
